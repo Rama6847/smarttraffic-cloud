@@ -72,10 +72,10 @@ modele = charger(FICHIER) if os.path.exists(FICHIER) else None
 @app.get("/dashboard")
 def dashboard(request: Request):
     return templates.TemplateResponse(
-        "dashboard.html",
-        {"request": request}
+        request=request,
+        name="dashboard.html",
+        context={}
     )
-
 @app.get("/")
 def etat():
     return {"service": "SmartTraffic Cloud", "modele_charge": modele is not None}
