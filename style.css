@@ -1,0 +1,181 @@
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f5f9;
+    color: #1e293b;
+}
+
+.sidebar {
+    position: fixed;
+    width: 235px;
+    height: 100vh;
+    background: #14243a;
+    color: white;
+    padding: 28px 20px;
+}
+
+.sidebar h2 {
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    color: #a8b7ca;
+    margin-bottom: 40px;
+}
+
+nav a {
+    display: block;
+    color: #d5dfec;
+    text-decoration: none;
+    padding: 13px 10px;
+    border-radius: 7px;
+    margin-bottom: 8px;
+}
+
+nav a:hover {
+    background: #29415f;
+}
+
+main {
+    margin-left: 235px;
+    padding: 30px;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 35px;
+}
+
+header h1 {
+    margin-bottom: 5px;
+}
+
+header p {
+    color: #64748b;
+}
+
+.status {
+    background: #e0f2e9;
+    color: #167348;
+    padding: 10px 15px;
+    border-radius: 20px;
+}
+
+section {
+    margin-bottom: 35px;
+    scroll-margin-top: 20px;
+}
+
+section h2 {
+    margin-bottom: 18px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.card, .panel {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px #00000008;
+}
+
+.card span {
+    display: block;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.card strong {
+    display: block;
+    font-size: 27px;
+    margin-top: 12px;
+    color: #2563eb;
+}
+
+.panel {
+    margin-bottom: 18px;
+}
+
+.panel h3 {
+    margin-top: 0;
+}
+
+canvas {
+    max-height: 300px;
+}
+
+.table-container {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+th, td {
+    padding: 13px 10px;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+    white-space: nowrap;
+}
+
+th {
+    background: #f8fafc;
+}
+
+.model-info p {
+    margin: 15px 0;
+}
+
+#modelHash {
+    overflow-wrap: anywhere;
+    font-size: 12px;
+}
+
+footer {
+    text-align: center;
+    color: #64748b;
+    padding: 25px;
+}
+
+@media (max-width: 900px) {
+    .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+    }
+
+    main {
+        margin-left: 0;
+        padding: 18px;
+    }
+
+    .cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 500px) {
+    .cards {
+        grid-template-columns: 1fr;
+    }
+
+    header {
+        align-items: flex-start;
+        gap: 15px;
+        flex-direction: column;
+    }
+}
