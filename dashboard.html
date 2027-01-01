@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartTraffic Cloud Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>SmartTraffic</h2>
+    <p class="subtitle">Cloud Monitoring</p>
+
+    <nav>
+        <a href="#overview">Vue générale</a>
+        <a href="#traffic">Analyse du trafic</a>
+        <a href="#comparison">Comparaison IA</a>
+        <a href="#history">Historique</a>
+        <a href="#model">Modèle IA</a>
+    </nav>
+</div>
+
+<main>
+    <header>
+        <div>
+            <h1>Cloud Dashboard</h1>
+            <p>Surveillance intelligente du carrefour</p>
+        </div>
+        <div class="status" id="connection">Connexion...</div>
+    </header>
+
+    <section id="overview">
+        <h2>Vue générale</h2>
+        <div class="cards">
+            <div class="card">
+                <span>Total des mesures</span>
+                <strong id="total">--</strong>
+            </div>
+            <div class="card">
+                <span>Accord Edge / Cloud</span>
+                <strong id="agreement">--</strong>
+            </div>
+            <div class="card">
+                <span>Dernière mesure</span>
+                <strong id="lastMeasure">--</strong>
+            </div>
+            <div class="card">
+                <span>Version du modèle</span>
+                <strong id="version">--</strong>
+            </div>
+        </div>
+    </section>
+
+    <section id="traffic">
+        <h2>Analyse du trafic</h2>
+        <div class="panel">
+            <h3>Temps d'attente par voie</h3>
+            <canvas id="waitingChart"></canvas>
+        </div>
+        <div class="panel">
+            <h3>Répartition des décisions</h3>
+            <canvas id="decisionChart"></canvas>
+        </div>
+    </section>
+
+    <section id="comparison">
+        <h2>Comparaison Edge / Cloud</h2>
+        <div class="panel">
+            <canvas id="comparisonChart"></canvas>
+        </div>
+        <p id="accuracy">Concordance : --</p>
+    </section>
+
+    <section id="history">
+        <h2>Historique des mesures</h2>
+        <div class="panel table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Date</th>
+                        <th>Edge</th>
+                        <th>Cloud</th>
+                        <th>Attente N</th>
+                        <th>Attente S</th>
+                        <th>Attente E</th>
+                        <th>Attente O</th>
+                    </tr>
+                </thead>
+                <tbody id="historyBody"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="model">
+        <h2>Informations du modèle IA</h2>
+        <div class="panel model-info">
+            <p>Version : <strong id="modelVersion">--</strong></p>
+            <p>Fichier : <strong id="modelFile">--</strong></p>
+            <p>Taille : <strong id="modelSize">--</strong></p>
+            <p>SHA-256 : <span id="modelHash">--</span></p>
+        </div>
+    </section>
+
+    <footer>SmartTraffic AIoT — Cloud Monitoring</footer>
+</main>
+
+<script src="/static/dashboard.js"></script>
+</body>
+</html>
