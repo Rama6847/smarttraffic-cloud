@@ -76,6 +76,7 @@ def dashboard(request: Request):
         name="dashboard.html",
         context={}
     )
+
 @app.get("/")
 def etat():
     return {"service": "SmartTraffic Cloud", "modele_charge": modele is not None}
@@ -174,4 +175,78 @@ def modele_fichier():
     if not os.path.exists(FICHIER):
         raise HTTPException(404, "aucun modele")
     return FileResponse(FICHIER, filename="mlp_poids.npz")
+
+# ---------------------------------------------------------
+# Alertes envoyees par le Fog
+# ---------------------------------------------------------
+
+def base_alertes():
+    db = sqlite3.connect(BASE)
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS alertes ("
+        "id INTEGER PRIMARY KEY, "
+        "recu_le TEXT, "
+        "origine TEXT, "
+        "type TEXT, "
+        "description TEXT)"
+    )
+    return db
+
+
+@app.post("/api/alertes", status_code=201)
+def ajouter_alerte(alerte: dict, x_api_key: Optional[str] = Header(None)):
+    if CLE_API and x_api_key != CLE_API:
+        raise HTTPException(401, "cle API invalide")
+
+    origine = alerte.get("source") or alerte.get("origine") or "FOG"
+    type_alerte = alerte.get("type")
+    description = alerte.get("description")
+
+    if not type_alerte or not description:
+        raise HTTPException(422, "type et description requis")
+
+    # Optionnel : ajouter la direction si presente
+    direction = alerte.get("direction")
+    if direction and f"({direction})" not in description:
+        description = f"[{direction}] {description}"
+
+    db = base_alertes()
+    with db:
+        numero = db.execute(
+            "INSERT INTO alertes (recu_le, origine, type, description) "
+            "VALUES (?, ?, ?, ?)",
+            (
+                datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                str(origine),
+                str(type_alerte),
+                str(description),
+            ),
+        ).lastrowid
+    db.close()
+    return {"id": numero}
+
+
+@app.get("/api/alertes")
+def lire_alertes(limite: int = 50):
+    db = base_alertes()
+    total = db.execute("SELECT COUNT(*) FROM alertes").fetchone()[0]
+    lignes = db.execute(
+        "SELECT id, recu_le, origine, type, description "
+        "FROM alertes ORDER BY id DESC LIMIT ?",
+        (max(1, min(limite, 200)),),
+    ).fetchall()
+    db.close()
+    return {
+        "total": total,
+        "alertes": [
+            {
+                "id": i,
+                "heure": t,
+                "origine": o,
+                "type": ty,
+                "description": desc,
+            }
+            for i, t, o, ty, desc in lignes
+        ],
+    }
 
