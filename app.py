@@ -5,11 +5,15 @@ import os
 import sqlite3
 import time
 from datetime import datetime, timezone
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from fastapi import Request
 
 import numpy as np
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
+from typing import Optional
 
 # StandardScaler de l'entrainement (memes valeurs que dans l'ESP32)
 MOYENNE = np.array([296.7373665, 302.7363300, 286.3049152, 302.0772489,
@@ -52,8 +56,25 @@ class Demande(BaseModel):
 
 
 app = FastAPI(title="SmartTraffic Cloud")
+DOSSIER = os.path.dirname(os.path.abspath(__file__))
+
+app.mount(
+    "/static",
+    StaticFiles(directory=os.path.join(DOSSIER, "static")),
+    name="static"
+)
+
+templates = Jinja2Templates(
+    directory=os.path.join(DOSSIER, "templates")
+)
 modele = charger(FICHIER) if os.path.exists(FICHIER) else None
 
+@app.get("/dashboard")
+def dashboard(request: Request):
+    return templates.TemplateResponse(
+        "dashboard.html",
+        {"request": request}
+    )
 
 @app.get("/")
 def etat():
@@ -88,7 +109,7 @@ def base():
 
 
 @app.post("/api/mesures", status_code=201)
-def ajouter_mesure(mesure: dict, x_api_key: str | None = Header(None)):
+def ajouter_mesure(mesure: dict, x_api_key: Optional[str] = Header(None)):
     if CLE_API and x_api_key != CLE_API:
         raise HTTPException(401, "cle API invalide")
     if "distances_cm" not in mesure or "waiting_times_s" not in mesure:
@@ -153,6 +174,4 @@ def modele_fichier():
     if not os.path.exists(FICHIER):
         raise HTTPException(404, "aucun modele")
     return FileResponse(FICHIER, filename="mlp_poids.npz")
-
-
 
