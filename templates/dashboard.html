@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -18,6 +17,7 @@
         <a href="#overview">Vue générale</a>
         <a href="#traffic">Analyse du trafic</a>
         <a href="#comparison">Comparaison IA</a>
+        <a href="#alerts">Alertes</a>
         <a href="#history">Historique</a>
         <a href="#model">Modèle IA</a>
     </nav>
@@ -74,6 +74,25 @@
         <p id="accuracy">Concordance : --</p>
     </section>
 
+    <section id="alerts">
+        <h2>Journal des alertes (<span id="total-alertes">0</span>)</h2>
+        <div class="panel table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Heure</th>
+                        <th>Origine</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody id="table-alertes">
+                    <tr><td colspan="4">Aucune alerte</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
     <section id="history">
         <h2>Historique des mesures</h2>
         <div class="panel table-container">
@@ -106,6 +125,12 @@
     </section>
 
     <footer>SmartTraffic AIoT — Cloud Monitoring</footer>
+</main>
+
+<script src="/static/dashboard.js"></script>
+
+</body>
+</html>
 </main>
 
 <script src="/static/dashboard.js"></script>
