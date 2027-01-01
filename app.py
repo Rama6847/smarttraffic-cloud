@@ -153,4 +153,6 @@ def modele_fichier():
     if not os.path.exists(FICHIER):
         raise HTTPException(404, "aucun modele")
     return FileResponse(FICHIER, filename="mlp_poids.npz")
-            "latence_inference_ms": round(latence, 4)}
+
+
+
