@@ -1,4 +1,3 @@
-
 let waitingChart;
 let decisionChart;
 let comparisonChart;
@@ -161,6 +160,53 @@ async function chargerModele() {
         console.error(error);
     }
 }
+
+async function chargerAlertes() {
+    try {
+        const res = await fetch("/api/alertes?limite=50");
+        if (!res.ok) throw new Error("Erreur alertes");
+
+        const data = await res.json();
+        const alertes = data.alertes || [];
+
+        document.getElementById("total-alertes").textContent = data.total;
+        const tbody = document.getElementById("table-alertes");
+        tbody.innerHTML = "";
+
+        if (!alertes.length) {
+            tbody.innerHTML = '<tr><td colspan="4">Aucune alerte</td></tr>';
+            return;
+        }
+
+        alertes.forEach(a => {
+            const tr = document.createElement("tr");
+            const values = [
+                new Date(a.heure).toLocaleString("fr-FR"),
+                a.origine,
+                a.type,
+                a.description
+            ];
+
+            values.forEach(value => {
+                const td = document.createElement("td");
+                td.textContent = value;
+                tr.appendChild(td);
+            });
+
+            tbody.appendChild(tr);
+        });
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+chargerDashboard();
+chargerModele();
+chargerAlertes();
+
+setInterval(chargerDashboard, 5000);
+setInterval(chargerModele, 30000);
+setInterval(chargerAlertes, 5000);
 
 chargerDashboard();
 chargerModele();
