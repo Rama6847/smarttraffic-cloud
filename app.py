@@ -1,10 +1,14 @@
 """API Cloud : modele MLP de reference."""
+import hashlib
 import json
 import os
+import sqlite3
 import time
+from datetime import datetime, timezone
 
 import numpy as np
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 # StandardScaler de l'entrainement (memes valeurs que dans l'ESP32)
@@ -12,8 +16,11 @@ MOYENNE = np.array([296.7373665, 302.7363300, 286.3049152, 302.0772489,
                     1.24085714, 0.94457143, 0.96628571, 0.92857143])
 ECHELLE = np.array([133.9398335, 132.4799853, 141.4091752, 129.9317716,
                     3.25821851, 2.67599097, 2.64391602, 2.59802908])
-FICHIER = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                       "mlp_poids.npz")
+DOSSIER = os.path.dirname(os.path.abspath(__file__))
+FICHIER = os.path.join(DOSSIER, "mlp_poids.npz")
+BASE = os.path.join(DOSSIER, "cloud.db")   # effacee au redemarrage sur Render
+VERSION_MODELE = "1.0"
+CLE_API = os.environ.get("CLE_API")        # definie dans Render
 
 
 def charger(chemin):
@@ -65,4 +72,85 @@ def predict(demande: Demande):
     latence = (time.perf_counter() - debut) * 1000
     return {"probabilite_eo": round(p, 6),
             "decision": "EO" if p >= 0.5 else "NS",
+            "latence_inference_ms": round(latence, 4)}
+
+
+# ---------------------------------------------------------
+# Mesures envoyees par le Fog
+# ---------------------------------------------------------
+
+def base():
+    db = sqlite3.connect(BASE)
+    db.execute("CREATE TABLE IF NOT EXISTS mesures ("
+               "id INTEGER PRIMARY KEY, recu_le TEXT, donnees TEXT, "
+               "decision_edge TEXT, decision_cloud TEXT)")
+    return db
+
+
+@app.post("/api/mesures", status_code=201)
+def ajouter_mesure(mesure: dict, x_api_key: str | None = Header(None)):
+    if CLE_API and x_api_key != CLE_API:
+        raise HTTPException(401, "cle API invalide")
+    if "distances_cm" not in mesure or "waiting_times_s" not in mesure:
+        raise HTTPException(422, "distances_cm et waiting_times_s requis")
+
+    mlp = mesure.get("mlp")
+    edge = mlp.get("axe_prioritaire") if isinstance(mlp, dict) else None
+
+    # Pas de prediction si une valeur manque (capteur en panne)
+    try:
+        demande = Demande(distances_cm=mesure["distances_cm"],
+                          waiting_times_s=mesure["waiting_times_s"])
+        cloud = predict(demande)["decision"]
+    except (ValueError, HTTPException):
+        cloud = None
+
+    db = base()
+    with db:
+        numero = db.execute(
+            "INSERT INTO mesures (recu_le, donnees, decision_edge, "
+            "decision_cloud) VALUES (?, ?, ?, ?)",
+            (datetime.now(timezone.utc).isoformat(timespec="seconds"),
+             json.dumps(mesure), edge, cloud)).lastrowid
+    db.close()
+    return {"id": numero, "decision_edge": edge, "decision_cloud": cloud}
+
+
+@app.get("/api/mesures")
+def lire_mesures(limite: int = 20):
+    db = base()
+    total = db.execute("SELECT COUNT(*) FROM mesures").fetchone()[0]
+    lignes = db.execute(
+        "SELECT id, recu_le, donnees, decision_edge, decision_cloud "
+        "FROM mesures ORDER BY id DESC LIMIT ?",
+        (max(1, min(limite, 200)),)).fetchall()
+    db.close()
+    return {"total": total, "mesures": [
+        {"id": i, "recu_le": t, "donnees": json.loads(d),
+         "decision_edge": e, "decision_cloud": c}
+        for i, t, d, e, c in lignes]}
+
+
+# ---------------------------------------------------------
+# Modele servi par le Cloud
+# ---------------------------------------------------------
+
+@app.get("/api/modele/latest")
+def modele_latest():
+    if not os.path.exists(FICHIER):
+        raise HTTPException(404, "aucun modele")
+    with open(FICHIER, "rb") as f:
+        contenu = f.read()
+    return {"version": VERSION_MODELE,
+            "fichier": "mlp_poids.npz",
+            "taille_octets": len(contenu),
+            "sha256": hashlib.sha256(contenu).hexdigest(),
+            "url": "/api/modele/fichier"}
+
+
+@app.get("/api/modele/fichier")
+def modele_fichier():
+    if not os.path.exists(FICHIER):
+        raise HTTPException(404, "aucun modele")
+    return FileResponse(FICHIER, filename="mlp_poids.npz")
             "latence_inference_ms": round(latence, 4)}
