@@ -4,6 +4,7 @@ import json
 import os
 import sqlite3
 import time
+import secrets
 from datetime import datetime, timezone
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -56,6 +57,42 @@ class Demande(BaseModel):
 
 
 app = FastAPI(title="SmartTraffic Cloud")
+from fastapi.responses import JSONResponse
+
+@app.middleware("http")
+async def verifier_cle_api(request: Request, call_next):
+
+    # Routes nécessitant une authentification
+    path = request.url.path
+
+    routes_protegees = (
+        path == "/predict"
+        or path.startswith("/api/")
+    )
+
+    if routes_protegees:
+
+        # Refuser les requêtes si la clé n'est pas configurée
+        if not CLE_API:
+            return JSONResponse(
+                status_code=503,
+                content={"detail": "Authentification non configuree"}
+            )
+
+        # Récupérer la clé envoyée dans l'en-tête HTTP
+        cle_recue = request.headers.get("X-API-Key")
+
+        # Vérifier la clé API
+        if not cle_recue or not secrets.compare_digest(
+            cle_recue, CLE_API
+        ):
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Cle API invalide ou absente"}
+            )
+
+    return await call_next(request)
+  
 DOSSIER = os.path.dirname(os.path.abspath(__file__))
 
 app.mount(
@@ -110,9 +147,7 @@ def base():
 
 
 @app.post("/api/mesures", status_code=201)
-def ajouter_mesure(mesure: dict, x_api_key: Optional[str] = Header(None)):
-    if CLE_API and x_api_key != CLE_API:
-        raise HTTPException(401, "cle API invalide")
+def ajouter_mesure(mesure: dict):
     if "distances_cm" not in mesure or "waiting_times_s" not in mesure:
         raise HTTPException(422, "distances_cm et waiting_times_s requis")
 
@@ -194,10 +229,7 @@ def base_alertes():
 
 
 @app.post("/api/alertes", status_code=201)
-def ajouter_alerte(alerte: dict, x_api_key: Optional[str] = Header(None)):
-    if CLE_API and x_api_key != CLE_API:
-        raise HTTPException(401, "cle API invalide")
-
+def ajouter_alerte(alerte: dict):
     origine = alerte.get("source") or alerte.get("origine") or "FOG"
     type_alerte = alerte.get("type")
     description = alerte.get("description")
